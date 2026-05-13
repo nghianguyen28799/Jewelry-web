@@ -11,6 +11,44 @@ services:
       - "3000:3000"
     command: >
       sh -c "corepack enable &&
-             corepack prepare pnpm@latest --activate &&
+             corepack prepare pnpm@9 --activate &&
+             pnpm install &&
+             pnpm dev -- -H 0.0.0.0"
+    networks:
+      - jewelry-net
+
+  admin:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./apps/admin:/app
+      - /app/node_modules
+    ports:
+      - "3001:3001"
+    command: >
+      sh -c "corepack enable &&
+             corepack prepare pnpm@9 --activate &&
              pnpm install &&
              pnpm dev"
+    networks:
+      - jewelry-net
+
+  server:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./apps/server:/app
+      - /app/node_modules
+    ports:
+      - "4000:4000"
+    command: >
+      sh -c "corepack enable &&
+             corepack prepare pnpm@9 --activate &&
+             pnpm install &&
+             pnpm dev"
+    networks:
+      - jewelry-net
+
+networks:
+  jewelry-net:
+    driver: bridge

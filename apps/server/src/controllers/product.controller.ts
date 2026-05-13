@@ -1,23 +1,22 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { getPagination } from "@/utils/pagination";
+import { getProductsService } from "@/services/product.service";
 
 export const getProducts = async (req: Request, res: Response) => {
   try {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
+    const { page, limit, skip } = getPagination(req.query);
+    const search = req.query.search as string;
+    const category = req.query.category as string;
 
-    const skip = (page - 1) * limit;
+    const { products, total } = await getProductsService({
+      skip,
+      limit,
+      search,
+      category,
+    });
 
-    const [products, total] = await Promise.all([
-      prisma.product.findMany({
-        skip,
-        take: limit,
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.product.count(),
-    ]);
-
-    res.status(200).json({
+    res.json({
       data: products,
       meta: {
         total,
@@ -28,8 +27,7 @@ export const getProducts = async (req: Request, res: Response) => {
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch products" });
   }
-};
-
+}
 export const getProductById = async (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
@@ -42,7 +40,7 @@ export const getProductById = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Product not found" });
     }
 
-    res.status(200).json(product);
+    res.json(product);
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch product" });
   }
@@ -50,11 +48,8 @@ export const getProductById = async (req: Request, res: Response) => {
 
 export const getProductsByCategory = async (req: Request, res: Response) => {
   try {
-    const category = req.params.category as string;
-
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
-    const skip = (page - 1) * limit;
+    const { category } = req.params;
+    const { page, limit, skip } = getPagination(req.query);
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({
@@ -63,12 +58,10 @@ export const getProductsByCategory = async (req: Request, res: Response) => {
         take: limit,
         orderBy: { createdAt: "desc" },
       }),
-      prisma.product.count({
-        where: { category },
-      }),
+      prisma.product.count({ where: { category } }),
     ]);
 
-    res.status(200).json({
+    res.json({
       data: products,
       meta: {
         total,
